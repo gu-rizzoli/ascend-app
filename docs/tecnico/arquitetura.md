@@ -1,6 +1,6 @@
 # Ascend – Arquitetura técnica e backlog
 
-24/10/2026 · gustavo. Versão editável: [Claude Doc](https://claude.ai/artifact/LYBCv8ZUChMFXoRsQhbug7).
+24/10/2026 · gustavo.
 
 O Ascend será um único app **Next.js em TypeScript**, com **PostgreSQL** acessado pelo **Drizzle**. As regras de negócio ficam num módulo separado da interface (RNF-07). A construção segue em 9 entregas, cada uma utilizável, começando por login e Metas.
 
