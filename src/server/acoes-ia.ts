@@ -51,7 +51,15 @@ export async function interpretarTextoDaMeta(
       ? (pedida as DataCivil)
       : dataHoje;
 
-  const reserva = await reservarUsoIa(usuario.id, dataHoje);
+  let reserva: Awaited<ReturnType<typeof reservarUsoIa>>;
+  try {
+    reserva = await reservarUsoIa(usuario.id, dataHoje);
+  } catch (erro) {
+    // Ex.: chave já configurada num deploy cujo banco ainda não tem a tabela
+    // uso_ia. Sem o limite garantido, não chama o modelo.
+    console.error("uso_ia indisponível", erro);
+    return { texto, erro: MENSAGEM_FALHA, contador };
+  }
   if (reserva === "limite_pessoal") {
     return {
       texto,
@@ -71,7 +79,7 @@ export async function interpretarTextoDaMeta(
   if (!resultado.ok) {
     // Sem resposta útil por causa do serviço: a vaga volta para a pessoa.
     if (["cota", "tempo", "erro"].includes(resultado.falha)) {
-      await devolverUsoIa(usuario.id, dataHoje);
+      await devolverUsoIa(usuario.id, dataHoje).catch(() => {});
     }
     return { texto, erro: MENSAGEM_FALHA, contador };
   }
