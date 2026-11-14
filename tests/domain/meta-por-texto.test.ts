@@ -163,6 +163,15 @@ describe("rascunhoParaCampos", () => {
     expect(preencher({ dataInicio: null }).campos.dataInicio).toBe(HOJE);
   });
 
+  it("sem data na frase, usa a data aberta em Nova meta", () => {
+    const futura = paraDataCivil("2026-11-18");
+    const r = rascunhoParaCampos({ ...base, dataInicio: null }, HOJE, futura);
+    expect(r.tipo === "preenchido" && r.campos.dataInicio).toBe(futura);
+    const passada = paraDataCivil("2026-11-10");
+    const p = rascunhoParaCampos({ ...base, dataInicio: null }, HOJE, passada);
+    expect(p.tipo === "preenchido" && p.campos.dataInicio).toBe(HOJE);
+  });
+
   it("normaliza o horário e descarta horários impossíveis", () => {
     expect(preencher({ horario: "7:30" }).campos.horario).toBe("07:30");
     expect(preencher({ horario: "25:00" }).campos.horario).toBe("");

@@ -8,6 +8,8 @@ if (banco?.includes("neon.tech")) {
 }
 
 const PORTA = 3100;
+// API do Gemini falsa (e2e/api-falsa.mjs) para a meta por texto.
+const PORTA_API_FALSA = 3101;
 
 export default defineConfig({
   testDir: "e2e",
@@ -31,10 +33,22 @@ export default defineConfig({
       },
     },
   ],
-  webServer: {
-    command: `pnpm start --port ${PORTA}`,
-    url: `http://localhost:${PORTA}/entrar`,
-    reuseExistingServer: !process.env.CI,
-    env: banco ? { DATABASE_URL: banco } : {},
-  },
+  webServer: [
+    {
+      command: "node e2e/api-falsa.mjs",
+      url: `http://localhost:${PORTA_API_FALSA}`,
+      reuseExistingServer: !process.env.CI,
+      env: { PORTA_API_FALSA: String(PORTA_API_FALSA) },
+    },
+    {
+      command: `pnpm start --port ${PORTA}`,
+      url: `http://localhost:${PORTA}/entrar`,
+      reuseExistingServer: !process.env.CI,
+      env: {
+        ...(banco ? { DATABASE_URL: banco } : {}),
+        GEMINI_API_KEY: "chave-falsa",
+        GEMINI_URL_BASE: `http://localhost:${PORTA_API_FALSA}`,
+      },
+    },
+  ],
 });

@@ -4,10 +4,12 @@ import Link from "next/link";
 import { ehDataCivil, hoje } from "@/domain/datas";
 import { diaEditavel } from "@/domain/metas";
 import { frequenciaPadrao } from "@/domain/recorrencia";
+import { iaDisponivel } from "@/server/ia/interpretar-meta";
 import { projetosParaAssociar } from "@/server/projetos";
 import { exigirUsuario } from "@/server/sessao";
 
 import { FormularioNovaMeta } from "./formulario";
+import { NovaMetaPorTexto } from "./por-texto";
 
 export const metadata: Metadata = { title: "Nova meta · Ascend" };
 
@@ -25,6 +27,13 @@ export default async function PaginaNovaMeta({ searchParams }: Props) {
       ? pedida
       : dataHoje;
   const voltar = data === dataHoje ? "/hoje" : `/dia/${data}`;
+  const propsFormulario = {
+    dataAberta: data,
+    hoje: dataHoje,
+    frequenciaInicial: frequenciaPadrao(data, dataHoje),
+    voltar,
+    projetos: await projetosParaAssociar(usuario.id),
+  };
 
   return (
     <>
@@ -38,13 +47,12 @@ export default async function PaginaNovaMeta({ searchParams }: Props) {
         </Link>
         <h1 className="text-xl font-bold tracking-tight">Nova meta</h1>
       </header>
-      <FormularioNovaMeta
-        dataAberta={data}
-        hoje={dataHoje}
-        frequenciaInicial={frequenciaPadrao(data, dataHoje)}
-        voltar={voltar}
-        projetos={await projetosParaAssociar(usuario.id)}
-      />
+      {/* Sem a chave do serviço de IA, a tela fica como antes (D-069). */}
+      {iaDisponivel() ? (
+        <NovaMetaPorTexto {...propsFormulario} />
+      ) : (
+        <FormularioNovaMeta {...propsFormulario} />
+      )}
     </>
   );
 }

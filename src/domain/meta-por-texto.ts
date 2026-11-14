@@ -106,6 +106,8 @@ export type ResultadoRascunho =
 export function rascunhoParaCampos(
   rascunho: RascunhoMeta,
   hoje: DataCivil,
+  // Data aberta em "Nova meta": vale quando a frase não cita uma data.
+  dataPadrao: DataCivil = hoje,
 ): ResultadoRascunho {
   const titulo = rascunho.titulo.trim().slice(0, TITULO_MAXIMO);
   if (!rascunho.entendeu || titulo === "") return { tipo: "nao_entendeu" };
@@ -133,7 +135,7 @@ export function rascunhoParaCampos(
         ? String(rascunho.intervaloDias)
         : "",
     horario: lerHorario(rascunho.horario),
-    dataInicio: lerDataInicio(rascunho.dataInicio, hoje),
+    dataInicio: lerDataInicio(rascunho.dataInicio, hoje, dataPadrao),
     projeto: "",
   };
 
@@ -159,9 +161,15 @@ function lerHorario(horario: string | null): string {
 
 /**
  * A data de início não pode ficar no passado (dias passados são só leitura).
- * Data ausente, inválida ou já passada vira hoje.
+ * Data ausente, inválida ou já passada vira a data padrão (hoje ou a data que
+ * estava aberta, se não tiver passado).
  */
-function lerDataInicio(data: string | null, hoje: DataCivil): string {
+function lerDataInicio(
+  data: string | null,
+  hoje: DataCivil,
+  dataPadrao: DataCivil,
+): string {
   const limpa = data?.trim() ?? "";
-  return ehDataCivil(limpa) && limpa >= hoje ? limpa : hoje;
+  if (ehDataCivil(limpa) && limpa >= hoje) return limpa;
+  return dataPadrao >= hoje ? dataPadrao : hoje;
 }
