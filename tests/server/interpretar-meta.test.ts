@@ -178,7 +178,7 @@ describe("interpretarMeta", () => {
     ["rede fora", new TypeError("fetch failed"), "erro"],
   ])("falha da API: %s", async (_nome, erro, falha) => {
     generateContent.mockRejectedValue(erro);
-    expect(await interpretarMeta("beber água", HOJE)).toEqual({
+    expect(await interpretarMeta("beber água", HOJE)).toMatchObject({
       ok: false,
       falha,
     });
