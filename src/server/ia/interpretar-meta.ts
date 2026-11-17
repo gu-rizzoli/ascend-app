@@ -96,6 +96,8 @@ export async function interpretarMeta(
   const inicio = Date.now();
   let resultado: ResultadoInterpretacao;
   let resposta: GenerateContentResponse | undefined;
+  // Código HTTP da falha (ex.: 400 chave inválida, 429 cota), para o registro.
+  let status: number | null = null;
 
   try {
     const cliente = new GoogleGenAI({
@@ -121,6 +123,7 @@ export async function interpretarMeta(
     });
     resultado = lerResposta(resposta);
   } catch (erro) {
+    if (erro instanceof ApiError) status = erro.status;
     resultado = { ok: false, falha: classificarErro(erro) };
   }
 
@@ -133,6 +136,7 @@ export async function interpretarMeta(
       tokensEntrada: resposta?.usageMetadata?.promptTokenCount ?? null,
       tokensSaida: resposta?.usageMetadata?.candidatesTokenCount ?? null,
       resultado: resultado.ok ? "ok" : resultado.falha,
+      status,
     }),
   );
   return resultado;
