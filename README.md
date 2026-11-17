@@ -60,7 +60,14 @@ flowchart LR
 - Playwright contra uma API do Gemini falsa ([`e2e/api-falsa.mjs`](e2e/api-falsa.mjs)): o CI não gasta cota nem depende da rede.
 - **Avaliação com a API real** (`pnpm eval:ia`): 30 frases em português com gabarito, incluindo casos difíceis ("dia sim, dia não", "3x por semana", "meio litro", "amanhã", datas por extenso, frases que não são metas e uma tentativa de injeção de instrução). A correção é campo a campo.
 
-<!-- Resultados da avaliação: preencher com os números de evals/resultados/ antes do merge. -->
+Resultado da avaliação em 17/11/2026, no plano gratuito do Gemini, chamando uma frase por vez:
+
+| Modelo | Frases totalmente certas | Latência mediana | Falhas da API |
+| --- | --- | --- | --- |
+| `gemini-3.1-flash-lite` (em produção) | 29 de 30 (97%) | 1,1 s | 1 |
+| `gemini-3.5-flash` | 12 de 30 (40%) | 3,1 s | 18 (cota por minuto e tempo limite de 7 s) |
+
+No `gemini-3.1-flash-lite`, todos os campos respondidos vieram certos. A única falha foi um erro passageiro da API (repetida depois, a mesma frase, uma tentativa de injeção de instrução, voltou corretamente como "não é uma meta" em 3 de 3 chamadas). Quando a API falha, a tela cai no formulário manual. O `gemini-3.5-flash` acertou tudo o que respondeu, mas no plano gratuito passa do tempo limite e da cota por minuto. Por isso o modelo menor ficou em produção. O detalhe de cada frase está em [`evals/resultados/`](evals/resultados/).
 
 ## Destaques técnicos
 
