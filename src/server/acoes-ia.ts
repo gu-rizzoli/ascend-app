@@ -1,7 +1,5 @@
 "use server";
 
-import { headers } from "next/headers";
-
 import { ehDataCivil, hoje, type DataCivil } from "@/domain/datas";
 import type { CamposNovaMeta } from "@/domain/metas";
 import { esquemaTextoMeta, rascunhoParaCampos } from "@/domain/meta-por-texto";
@@ -82,16 +80,6 @@ export async function interpretarTextoDaMeta(
     // Sem resposta útil por causa do serviço: a vaga volta para a pessoa.
     if (["cota", "tempo", "erro"].includes(resultado.falha)) {
       await devolverUsoIa(usuario.id, dataHoje).catch(() => {});
-    }
-    // DIAGNÓSTICO TEMPORÁRIO: só nas prévias do Netlify, mostra o motivo.
-    const host = (await headers()).get("host") ?? "";
-    if (host.startsWith("deploy-preview-")) {
-      const chave = process.env.GEMINI_API_KEY ?? "";
-      return {
-        texto,
-        erro: `${MENSAGEM_FALHA} [${resultado.falha}; chave com ${chave.length} caracteres, começa com AQ.: ${chave.startsWith("AQ.")}; ${resultado.motivo ?? ""}]`,
-        contador,
-      };
     }
     return { texto, erro: MENSAGEM_FALHA, contador };
   }

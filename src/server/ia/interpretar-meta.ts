@@ -36,7 +36,7 @@ export type FalhaInterpretacao =
 
 export type ResultadoInterpretacao =
   | { ok: true; rascunho: RascunhoMeta }
-  | { ok: false; falha: FalhaInterpretacao; motivo?: string };
+  | { ok: false; falha: FalhaInterpretacao };
 
 /** A funcionalidade só aparece quando a chave existe no servidor. */
 export function iaDisponivel(): boolean {
@@ -105,7 +105,6 @@ export async function interpretarMeta(
     const cliente = new GoogleGenAI({
       apiKey: process.env.GEMINI_API_KEY,
       httpOptions: {
-        timeout: TEMPO_LIMITE_MS,
         retryOptions: { attempts: 1 },
         // Só os testes de ponta a ponta apontam para uma API falsa local.
         ...(process.env.GEMINI_URL_BASE
@@ -121,6 +120,9 @@ export async function interpretarMeta(
         responseMimeType: "application/json",
         responseJsonSchema: esquemaRascunhoMeta.toJSONSchema(),
         maxOutputTokens: 2048,
+        // Prazo só do nosso lado. O `timeout` do SDK vira o cabeçalho
+        // X-Server-Timeout, e a API recusa (400) prazos menores que 10 s.
+        abortSignal: AbortSignal.timeout(TEMPO_LIMITE_MS),
       },
     });
     resultado = lerResposta(resposta);
@@ -145,7 +147,6 @@ export async function interpretarMeta(
       motivo,
     }),
   );
-  if (!resultado.ok && motivo) resultado = { ...resultado, motivo };
   return resultado;
 }
 
