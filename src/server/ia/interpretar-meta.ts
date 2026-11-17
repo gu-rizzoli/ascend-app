@@ -98,12 +98,13 @@ export async function interpretarMeta(
   let resposta: GenerateContentResponse | undefined;
   // Código HTTP da falha (ex.: 400 chave inválida, 429 cota), para o registro.
   let status: number | null = null;
+  // Motivo devolvido pela API (ex.: API_KEY_INVALID). Não contém a frase.
+  let motivo: string | null = null;
 
   try {
     const cliente = new GoogleGenAI({
       apiKey: process.env.GEMINI_API_KEY,
       httpOptions: {
-        timeout: TEMPO_LIMITE_MS,
         retryOptions: { attempts: 1 },
         // Só os testes de ponta a ponta apontam para uma API falsa local.
         ...(process.env.GEMINI_URL_BASE
@@ -119,11 +120,17 @@ export async function interpretarMeta(
         responseMimeType: "application/json",
         responseJsonSchema: esquemaRascunhoMeta.toJSONSchema(),
         maxOutputTokens: 2048,
+        // Prazo só do nosso lado. O `timeout` do SDK vira o cabeçalho
+        // X-Server-Timeout, e a API recusa (400) prazos menores que 10 s.
+        abortSignal: AbortSignal.timeout(TEMPO_LIMITE_MS),
       },
     });
     resultado = lerResposta(resposta);
   } catch (erro) {
-    if (erro instanceof ApiError) status = erro.status;
+    if (erro instanceof ApiError) {
+      status = erro.status;
+      motivo = erro.message.slice(0, 300);
+    }
     resultado = { ok: false, falha: classificarErro(erro) };
   }
 
@@ -137,6 +144,7 @@ export async function interpretarMeta(
       tokensSaida: resposta?.usageMetadata?.candidatesTokenCount ?? null,
       resultado: resultado.ok ? "ok" : resultado.falha,
       status,
+      motivo,
     }),
   );
   return resultado;

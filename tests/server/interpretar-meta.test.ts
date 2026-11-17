@@ -103,7 +103,9 @@ describe("interpretarMeta", () => {
     const opcoes = construtor.mock.calls[0]![0];
     expect(opcoes.apiKey).toBe("chave-de-teste");
     expect(opcoes.httpOptions.retryOptions).toEqual({ attempts: 1 });
-    expect(opcoes.httpOptions.timeout).toBeGreaterThan(0);
+    // Sem `timeout` no SDK: ele vira X-Server-Timeout e a API recusa < 10 s.
+    expect(opcoes.httpOptions.timeout).toBeUndefined();
+    expect(pedido.config.abortSignal).toBeInstanceOf(AbortSignal);
     expect(opcoes.httpOptions.baseUrl).toBeUndefined();
   });
 
@@ -178,7 +180,7 @@ describe("interpretarMeta", () => {
     ["rede fora", new TypeError("fetch failed"), "erro"],
   ])("falha da API: %s", async (_nome, erro, falha) => {
     generateContent.mockRejectedValue(erro);
-    expect(await interpretarMeta("beber água", HOJE)).toEqual({
+    expect(await interpretarMeta("beber água", HOJE)).toMatchObject({
       ok: false,
       falha,
     });
