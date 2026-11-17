@@ -36,7 +36,7 @@ export type FalhaInterpretacao =
 
 export type ResultadoInterpretacao =
   | { ok: true; rascunho: RascunhoMeta }
-  | { ok: false; falha: FalhaInterpretacao };
+  | { ok: false; falha: FalhaInterpretacao; motivo?: string };
 
 /** A funcionalidade só aparece quando a chave existe no servidor. */
 export function iaDisponivel(): boolean {
@@ -145,6 +145,7 @@ export async function interpretarMeta(
       motivo,
     }),
   );
+  if (!resultado.ok && motivo) resultado = { ...resultado, motivo };
   return resultado;
 }
 
