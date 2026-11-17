@@ -195,3 +195,21 @@ Pontos que os fluxos acima não fechavam e que a entrega 4 precisou decidir. Tod
 | --- | --- | --- |
 | 22 | Uma ocorrência de uma mudança agendada foi antecipada para antes da data de uma nova edição "esta e as próximas" | Ela continua com a regra de quando foi mostrada (título, horário, alvo). A versão dela fica guardada, vazia, só para o histórico. Antes, o título dela mudava no histórico |
 | 23 | Valor digitado com ponto de milhar ("1.000") | Ponto seguido de grupos de 3 dígitos é milhar, como o app escreve os números: "1.000" é mil e "12.500,5" é doze mil e quinhentos e meio. Qualquer outro ponto vale como vírgula ("1.5" é um e meio). Antes, "1.000" virava 1 |
+
+## Criar meta por texto (14/11/2026, D-069)
+
+Um atalho opcional no topo de "Nova meta": a pessoa descreve a meta em uma frase e o formulário vem preenchido. Ele não substitui o formulário, que continua igual.
+
+1. Em "Nova meta", um campo "Descreva sua meta" com um exemplo ("beber 2L de água de segunda a sexta") e o botão **Preencher**.
+2. A frase (até 300 caracteres) vai para um modelo de linguagem junto com a data de hoje. Nenhum outro dado da conta é enviado. O campo avisa que o texto vai para o serviço de IA e pede para não escrever dados pessoais.
+3. O formulário aparece preenchido com o que foi entendido: título, tipo, alvo e unidade, frequência, dias, horário e data de início. Descrição e projeto ficam vazios.
+4. Um aviso pede para conferir antes de criar. Campos que ainda precisam de atenção (ex.: alvo sem unidade) ficam destacados.
+5. A pessoa ajusta o que quiser e toca em **Criar**, com a mesma validação do formulário manual.
+
+| # | Situação | Como fica |
+| --- | --- | --- |
+| 24 | A frase não descreve uma meta ("qual a capital da França?") | Nada é preenchido. Mensagem: "Não entendi isso como uma meta." |
+| 25 | A frase cita uma data que já passou, ou nenhuma data | A data de início fica hoje, porque dias passados são só leitura |
+| 26 | O serviço de IA falha, demora ou está sem cota | Mensagem curta, o texto digitado continua no campo e o formulário manual funciona normalmente |
+| 27 | Limite de uso | Até 20 interpretações por pessoa por dia, para dividir a cota do serviço entre as contas |
+| 28 | Ambiente sem a chave do serviço de IA | O campo não aparece e "Nova meta" fica como antes |

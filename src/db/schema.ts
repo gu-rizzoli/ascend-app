@@ -13,6 +13,7 @@ import {
   numeric,
   pgEnum,
   pgTable,
+  primaryKey,
   smallint,
   text,
   time,
@@ -480,5 +481,29 @@ export const serie = pgTable(
     index("serie_treino_exercicio_idx").on(t.treinoExercicioId),
     check("serie_repeticoes", sql`${t.repeticoes} > 0`),
     check("serie_carga", sql`${t.cargaKg} is null or ${t.cargaKg} >= 0`),
+  ],
+);
+
+// ---------------------------------------------------------------------------
+// Meta por texto com IA (D-069, fluxos-metas.md)
+
+/**
+ * Quantas interpretações cada pessoa pediu em cada dia, para o limite diário
+ * e para dividir a cota gratuita do serviço de IA entre as contas. Guarda só
+ * o número: a frase nunca é gravada.
+ */
+export const usoIa = pgTable(
+  "uso_ia",
+  {
+    usuarioId: uuid("usuario_id")
+      .notNull()
+      .references(() => usuario.id, { onDelete: "restrict" }),
+    data: date("data").notNull(),
+    chamadas: integer("chamadas").notNull(),
+  },
+  (t) => [
+    primaryKey({ columns: [t.usuarioId, t.data] }),
+    index("uso_ia_data_idx").on(t.data),
+    check("uso_ia_chamadas", sql`${t.chamadas} >= 0`),
   ],
 );

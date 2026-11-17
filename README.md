@@ -20,6 +20,48 @@ App pessoal para metas diárias, foco em projetos e registro de treinos de muscu
 - **Histórico:** calendário com a conclusão de cada dia, lista filtrável e estatísticas básicas.
 - **Conta:** cadastro com e-mail e senha, edição dos dados e temas claro e escuro.
 
+## IA no produto: meta por texto
+
+Em "Nova meta", a pessoa pode descrever a meta numa frase, como *"beber 2L de água de segunda a sexta"*. Um modelo de linguagem (Gemini) transforma a frase na estrutura que o app já usa (tipo, alvo, unidade, frequência, dias, horário e data), e o formulário de sempre aparece preenchido. Nada é salvo antes de a pessoa conferir e tocar em Salvar.
+
+<p><img src="docs/imagens/meta-por-texto.png" alt="Nova meta: a frase 'beber 2L de água de segunda a sexta' preencheu título, tipo numérico, alvo 2 L e os dias de segunda a sexta" width="250"></p>
+
+```mermaid
+flowchart LR
+  A[Frase] --> B[Server Action<br>sessão e limite diário]
+  B --> C[Gemini<br>saída estruturada]
+  C --> D[Zod + regra do<br>formulário manual]
+  D --> E[Formulário preenchido]
+  E -->|pessoa confere e salva| F[(PostgreSQL)]
+```
+
+| Peça | Arquivo |
+| --- | --- |
+| Formato da resposta e conversão para o formulário (regra pura) | [`src/domain/meta-por-texto.ts`](src/domain/meta-por-texto.ts) |
+| Única chamada ao modelo | [`src/server/ia/interpretar-meta.ts`](src/server/ia/interpretar-meta.ts) |
+| Limite de uso por pessoa e por dia | [`src/server/uso-ia.ts`](src/server/uso-ia.ts) |
+| Server Action e tela | [`src/server/acoes-ia.ts`](src/server/acoes-ia.ts), [`por-texto.tsx`](src/app/(app)/metas/novo/por-texto.tsx) |
+| Avaliação com 30 frases | [`evals/`](evals) |
+
+**Decisões técnicas**
+
+- **Saída estruturada em vez de texto livre.** O esquema Zod da resposta vira o JSON Schema enviado à API (`responseJsonSchema`), e a resposta é validada de novo com o mesmo esquema. Depois ainda passa pela regra do formulário manual (`esquemaNovaMeta`). São três barreiras antes de qualquer valor chegar à tela.
+- **O modelo propõe, a pessoa decide.** O modelo não tem caminho para o banco: ele só preenche o formulário. Campos que ele não conseguiu completar (ex.: alvo sem unidade) ficam destacados em vez de inventados. Uma frase que não é meta recebe "não entendi".
+- **Custo zero, com as consequências tratadas.** O app usa o plano gratuito da API do Gemini. Nesse plano o Google pode usar o que é enviado para melhorar os produtos dele, então só a frase e a data de hoje vão para o modelo, nunca dados da conta, e o campo avisa para não escrever dados pessoais.
+- **Cota dividida entre as contas.** A cota gratuita é do projeto inteiro. Cada pessoa tem até 20 interpretações por dia e há um teto diário geral, controlados por um único `INSERT ... ON CONFLICT` no PostgreSQL (atômico mesmo com pedidos simultâneos).
+- **Falha não quebra o fluxo.** Cota esgotada, demora acima de 7 s, bloqueio de segurança ou JSON fora do esquema viram a mesma mensagem curta, e o formulário manual continua funcionando. Quando a falha é do serviço, a vaga do limite volta para a pessoa. Sem a chave, o campo nem aparece.
+- **Provedor isolado.** Só um arquivo conhece o SDK; trocar de modelo é uma variável de ambiente, e trocar de provedor não mexe no resto.
+- **Observabilidade sem vazar dados.** O log de cada chamada tem modelo, tokens, duração e resultado, nunca a frase.
+
+**Como é testado**
+
+- Testes unitários da conversão e da chamada com o SDK trocado por um falso, cobrindo resposta cortada, fora do esquema, bloqueada, tempo esgotado e cota esgotada.
+- Testes do limite contra um PostgreSQL real, incluindo pedidos simultâneos.
+- Playwright contra uma API do Gemini falsa ([`e2e/api-falsa.mjs`](e2e/api-falsa.mjs)): o CI não gasta cota nem depende da rede.
+- **Avaliação com a API real** (`pnpm eval:ia`): 30 frases em português com gabarito, incluindo casos difíceis ("dia sim, dia não", "3x por semana", "meio litro", "amanhã", datas por extenso, frases que não são metas e uma tentativa de injeção de instrução). A correção é campo a campo.
+
+<!-- Resultados da avaliação: preencher com os números de evals/resultados/ antes do merge. -->
+
 ## Destaques técnicos
 
 - **Regras de negócio isoladas** em `src/domain`: funções puras, sem banco e sem React, cobertas por testes unitários.
@@ -28,11 +70,11 @@ App pessoal para metas diárias, foco em projetos e registro de treinos de muscu
 - **Recorrência versionada:** cada mudança de regra cria uma nova versão com vigência, e as ocorrências futuras só vão para o banco quando alguém mexe nelas.
 - **Autenticação própria:** senha com Argon2id, sessão em tabela com hash SHA-256 do token e cookie `HttpOnly`. Toda consulta filtra pelo usuário da sessão.
 - **Histórico preservado:** chaves estrangeiras com `RESTRICT`/`SET NULL` e arquivamento em vez de exclusão.
-- **Qualidade:** TypeScript estrito, 224 testes Vitest (regras e serviços contra um PostgreSQL real), 13 testes ponta a ponta com Playwright e CI no GitHub Actions em toda pull request.
+- **Qualidade:** TypeScript estrito, 267 testes Vitest (regras e serviços contra um PostgreSQL real), 16 testes ponta a ponta com Playwright e CI no GitHub Actions em toda pull request.
 
 ## Stack
 
-Next.js (App Router, Server Components e Server Actions) · TypeScript · PostgreSQL (Neon) · Drizzle ORM · Zod · date-fns · Tailwind CSS · Vitest · Playwright · Netlify
+Next.js (App Router, Server Components e Server Actions) · TypeScript · PostgreSQL (Neon) · Drizzle ORM · Zod · API do Gemini (`@google/genai`) · date-fns · Tailwind CSS · Vitest · Playwright · Netlify
 
 ```text
 src/app/      rotas (grupos (auth) e (app))
@@ -42,6 +84,7 @@ src/db/       schema Drizzle, migrações e conexão
 src/ui/       componentes reaproveitáveis
 tests/        testes Vitest, espelhando src/
 e2e/          testes Playwright
+evals/        avaliação da meta por texto com a API real
 ```
 
 ## Como foi feito
@@ -61,7 +104,7 @@ Pré-requisitos: Node.js 22, pnpm 10 e um PostgreSQL (local ou Neon).
 
 ```bash
 pnpm install
-cp .env.example .env.local   # preencha DATABASE_URL
+cp .env.example .env.local   # preencha DATABASE_URL (GEMINI_API_KEY é opcional)
 pnpm db:migrate
 pnpm dev                     # http://localhost:3000
 ```
@@ -70,6 +113,7 @@ pnpm dev                     # http://localhost:3000
 | --- | --- |
 | `pnpm test` | Testes Vitest |
 | `pnpm test:e2e` | Testes ponta a ponta (Playwright) |
+| `pnpm eval:ia` | Avaliação da meta por texto com a API real (precisa de `GEMINI_API_KEY`) |
 | `pnpm lint` / `pnpm typecheck` | ESLint e TypeScript |
 | `pnpm format` | Prettier |
 | `pnpm build` | Build de produção |

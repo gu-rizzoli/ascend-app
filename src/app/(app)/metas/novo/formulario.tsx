@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useActionState, useState } from "react";
 
 import { diaDaSemana, type DataCivil } from "@/domain/datas";
+import type { CamposNovaMeta } from "@/domain/metas";
 import type { Frequencia } from "@/domain/recorrencia";
 import { criarMeta } from "@/server/acoes-metas";
 import { Botao } from "@/ui/botao";
@@ -17,7 +18,19 @@ type Props = {
   frequenciaInicial: Frequencia;
   voltar: string;
   projetos: { id: string; nome: string }[];
+  // Valores vindos da meta por texto (D-069), para a pessoa conferir.
+  inicial?: CamposNovaMeta;
+  aConferir?: (keyof CamposNovaMeta)[];
+  // Com a meta por texto na tela, o foco começa nela, não no título.
+  focarTitulo?: boolean;
 };
+
+/** Campos que a meta por texto não conseguiu completar ficam destacados. */
+function errosParaConferir(
+  campos: (keyof CamposNovaMeta)[] = [],
+): Partial<Record<keyof CamposNovaMeta, string>> {
+  return Object.fromEntries(campos.map((c) => [c, "Confira este campo."]));
+}
 
 export function FormularioNovaMeta({
   dataAberta,
@@ -25,10 +38,13 @@ export function FormularioNovaMeta({
   frequenciaInicial,
   voltar,
   projetos,
+  inicial,
+  aConferir,
+  focarTitulo = true,
 }: Props) {
   const [estado, acao, enviando] = useActionState(criarMeta, {});
-  const v = estado.valores;
-  const erros = estado.erros ?? {};
+  const v = estado.valores ?? inicial;
+  const erros = estado.erros ?? errosParaConferir(aConferir);
 
   const [tipo, setTipo] = useState(v?.tipo ?? "binaria");
   const [frequencia, setFrequencia] = useState<string>(
@@ -39,6 +55,12 @@ export function FormularioNovaMeta({
     maisOpcoes ||
     Boolean(
       erros.descricao || erros.horario || erros.dataInicio || erros.projeto,
+    ) ||
+    // O que a meta por texto preencheu aqui dentro precisa ficar à vista.
+    Boolean(
+      !estado.valores &&
+      inicial &&
+      (inicial.horario || inicial.dataInicio !== dataAberta),
     );
 
   // Em "Dias da semana", o dia da data aberta já vem marcado.
@@ -49,7 +71,7 @@ export function FormularioNovaMeta({
       <Campo
         rotulo="Título"
         name="titulo"
-        autoFocus
+        autoFocus={focarTitulo}
         autoComplete="off"
         maxLength={120}
         placeholder="Ex.: Beber água"

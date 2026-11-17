@@ -255,6 +255,7 @@ Regras:
 - **RF-MET-12:** corrigir registros anteriores e identificar alteração retroativa.
 - **RF-MET-13:** reagendar uma ocorrência mantendo vínculo com a original.
 - **RF-MET-14:** ordenar metas com horário antes das metas sem horário.
+- **RF-MET-15:** criar meta a partir de uma frase em linguagem natural, que preenche o formulário de nova meta para revisão antes de salvar (D-069).
 
 ### 7.14 Itens adiados no módulo de Metas
 
@@ -1101,6 +1102,7 @@ Calendário, lista, detalhe e estatísticas devem ser derivados das ocorrências
 | D-066 | Configurações | Nome, e-mail e senha | Confirmada |
 | D-067 | Exclusão de conta | Fora do MVP, mas dados devem ter proprietário | Confirmada |
 | D-068 | Escopo funcional | Fechado na versão 0.4 | Confirmada |
+| D-069 | Meta por texto | Escopo reaberto em 14/11/2026 para uma única funcionalidade com IA: a pessoa descreve a meta em uma frase, um modelo de linguagem preenche o formulário e nada é salvo sem a confirmação dela | Confirmada |
 
 ## 15. Questões ainda abertas
 
@@ -1215,6 +1217,11 @@ A descoberta de funcionalidades do MVP está encerrada. Novas ideias devem ser r
 > Use esta documentação como fonte de verdade do projeto Ascend. O escopo funcional do MVP está fechado na versão 0.4. Não transforme itens futuros, questões abertas ou preferências ainda não decididas em requisitos. Antes de propor implementação, identifique conflitos, riscos de perda de histórico, problemas de propriedade dos dados, falhas de tratamento de datas e complexidade desnecessária. Prefira a solução mais simples que preserve as regras confirmadas. Não adicione lembretes, IA, PWA, tarefas de projeto, métricas avançadas ou outras funções adiadas sem uma decisão explícita de reabertura do escopo. Modelos, recorrências e cadastros reutilizáveis nunca devem reescrever registros históricos já realizados.
 
 ## 20. Histórico de versões
+
+### Adendo - 14/11/2026
+
+- reabertura formal do escopo para uma única funcionalidade (D-069, RF-MET-15): criar meta descrevendo-a em linguagem natural;
+- impacto contido: a funcionalidade só preenche o formulário de nova meta que já existe, não muda regras, dados nem outros fluxos, e o app continua completo sem ela.
 
 ### 0.4 - 14/07/2026
 

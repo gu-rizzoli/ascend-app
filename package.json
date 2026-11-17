@@ -17,12 +17,14 @@
     "test": "vitest run",
     "test:watch": "vitest",
     "test:e2e": "playwright test",
+    "eval:ia": "vitest run --config evals/vitest.config.ts",
     "db:generate": "drizzle-kit generate",
     "db:migrate": "drizzle-kit migrate",
     "db:studio": "drizzle-kit studio"
   },
   "dependencies": {
     "@date-fns/tz": "^1.5.0",
+    "@google/genai": "^3.3.0",
     "@node-rs/argon2": "^2.2.2",
     "date-fns": "^4.4.0",
     "drizzle-orm": "0.45.4",

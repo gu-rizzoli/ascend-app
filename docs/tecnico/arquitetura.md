@@ -137,6 +137,16 @@ O Netlify grátis roda as funções em Ohio (`us-east-2`) e só os planos Pro e 
 
 O deploy de produção no Netlify roda `pnpm db:migrate` antes do build (`netlify.toml`). Assim o banco é atualizado no momento do merge na `main`. Se a migração falhar, o build para e a versão anterior continua no ar.
 
+## Meta por texto com IA
+
+Depois do backlog, o escopo foi reaberto para uma única funcionalidade (D-069, RF-MET-15; fluxo em [Fluxos de Metas](../produto/fluxos-metas.md)). Migração 0007 (`uso_ia`).
+
+- `src/domain/meta-por-texto.ts`: esquema Zod do rascunho que o modelo devolve (também enviado como JSON Schema) e conversão para `CamposNovaMeta`, conferida com `esquemaNovaMeta`.
+- `src/server/ia/interpretar-meta.ts`: único ponto que fala com o modelo (`@google/genai`, plano gratuito do Gemini). Só a frase e a data de hoje vão no pedido. Uma tentativa, 7 s de limite, falhas tipadas, log sem a frase. `GEMINI_API_KEY` e `GEMINI_MODELO` (opcional) só no servidor.
+- `src/server/uso-ia.ts`: 20 interpretações por pessoa por dia e um teto geral de 200 por dia, num único `INSERT ... ON CONFLICT`. A vaga volta quando a falha é do serviço.
+- `src/server/acoes-ia.ts` e `src/app/(app)/metas/novo/por-texto.tsx`: a ação e a tela. A meta continua sendo gravada só por `criarMeta`, depois da confirmação.
+- Testes: Vitest com o SDK falso, Playwright com `e2e/api-falsa.mjs` (via `GEMINI_URL_BASE`) e avaliação com a API real em `evals/` (`pnpm eval:ia`, fora do CI).
+
 ## Backlog
 
 Cada entrega termina com algo que você consegue usar no celular, publicado no endereço do app. A ordem segue o uso: a partir da entrega 3 você já pode usar o Ascend para as metas do dia, enquanto o resto é construído.
